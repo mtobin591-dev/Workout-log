@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16171a">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lift Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Upper Body Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: gym logbook, terse and confident
+   IDEA: the chalk-dusted training card clipped to a clipboard
+   PICTURE: a row of five weight plates = this week's sessions, then the live set log
+   COLOUR and TYPE: iron charcoal, chalk white, plate red #e23b2e; Barlow Condensed + Barlow
+   LAYOUT: one phone column, sticky tabs, rest timer docked at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121316);--card:light-dark(#fff,#1d1f23);--ink:light-dark(#16171a,#f2f1ec);--mute:light-dark(#6a6c70,#9a9ca1);--line:light-dark(#dedcd5,#2c2e33);--red:#e23b2e;--ok:light-dark(#1f7a4a,#4cc488);--iron:#16171a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--iron);color:#f2f1ec;padding:22px 0 18px}
+header h1{font-size:36px}header p{margin:4px 0 0;color:#a9aaae;font-size:15px}
+.plates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:18px}
+.plate{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:3px solid #3a3c42;background:radial-gradient(circle at 50% 50%,#121316 0 14%,#2a2c31 15% 100%);color:#8d8f94;font:700 15px "Barlow Condensed",sans-serif;padding:0;min-height:0}
+.plate.done{background:radial-gradient(circle at 50% 50%,#121316 0 14%,var(--red) 15% 100%);border-color:#f06a5f;color:#fff}
+.plate.next{border-color:#f2f1ec;color:#f2f1ec}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px}
+.tabs button{flex:1;border:0;background:none;border-radius:0;border-bottom:3px solid transparent;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.note{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.days{display:flex;gap:6px;overflow-x:auto;padding:14px 0 4px}
+.days button{flex:none;font-weight:600}.days button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dayhd{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:14px 0 6px}
+.dayhd h2{font-size:32px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.ex h3{font-size:22px}
+.exhd{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.tgt{font:700 18px "Barlow Condensed",sans-serif;color:var(--red);white-space:nowrap}
+.last{font-size:14px;color:var(--mute);margin:2px 0 8px}
+.hint{font-size:14px;color:var(--ok);font-weight:600;margin:0 0 8px}
+.links{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:start;margin-bottom:4px}.links details{flex:1 1 200px}
+.vid{display:inline-flex;align-items:center;min-height:32px;font-size:14px;font-weight:600;color:var(--red);text-decoration:none;white-space:nowrap}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;font:14px/1.4 ui-monospace,monospace;color:inherit}
+details.tip{font-size:14px;color:var(--mute);margin-bottom:8px}details.tip summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;align-items:center;margin-top:8px}
+.set .n{font:700 18px "Barlow Condensed",sans-serif;color:var(--mute);text-align:center}
+.set label{position:relative;display:block}
+.set label span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);pointer-events:none}
+.set input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 34px 0 12px;font-size:18px;font-weight:600}
+.chk{padding:0;font-size:22px;font-weight:700}
+.set.done input{border-color:var(--ok)}.set.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.primary{width:100%;background:var(--red);border-color:var(--red);color:#fff;font-weight:600;font-size:18px;min-height:52px;margin:8px 0}
+.ghost{background:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.hist .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hist h3{font-size:22px}.hist ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.hist .del{min-height:36px;font-size:14px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat .big{font-size:32px}.stat div:last-child{font-size:13px;color:var(--mute)}
+select{width:100%;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.fig{position:relative;height:240px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right;white-space:nowrap}
+.timer{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--iron);color:#f2f1ec;padding:10px 0 calc(10px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .25s}
+.timer.on{transform:none}
+.timer .wrap{display:flex;align-items:center;gap:12px}
+.timer .big{font-size:40px;min-width:3ch}.timer .grow{flex:1;font-size:14px;color:#a9aaae}
+.timer button{background:#2a2c31;border-color:#3a3c42;color:#f2f1ec}
+.timer.over .big{color:var(--red)}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;font-weight:600;max-width:90vw}
+.empty{text-align:center;padding:40px 10px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="root"><header><div class="wrap"><h1>Upper Body Log</h1><p>Loading…</p></div></header></div>
+<script id="app">
+{
+const WEEKS=[[
+{t:'Chest + Triceps',ex:[['Dumbbell bench press',4,'8-10'],['Incline dumbbell press',3,'10'],['Dumbbell flyes',3,'12'],['Overhead triceps extension',3,'12'],['Push-ups',2,'fail']]},
+{t:'Back + Biceps',ex:[['Pull-ups or lat pulldown',4,'8-10'],['One-arm dumbbell row',4,'10 each side'],['Chest-supported rear delt raises',3,'12-15'],['Dumbbell curls',3,'10-12'],['Hammer curls',2,'12']]},
+{t:'Shoulders + Core',ex:[['Overhead dumbbell press',4,'8-10'],['Lateral raises',4,'12-15'],['Front raises',3,'12'],['Shrugs',3,'15'],['Plank',3,'45 sec']]},
+{t:'Push',ex:[['Incline dumbbell press',4,'8-10'],['Arnold press',3,'10'],['Dips or bench dips',3,'10-12'],['Cable or band chest fly',3,'15'],['Close-grip push-ups',2,'fail']]},
+{t:'Pull',ex:[['Bent-over row',4,'8-10'],['Seated cable or band row',3,'12'],['Face pulls',3,'15'],['Incline dumbbell curls',3,'10-12'],['Chin-ups or negatives',2,'max']]}],[
+{t:'Chest + Triceps',ex:[['Dumbbell floor press',4,'8-10'],['Decline push-ups',3,'10-12'],['Incline dumbbell flyes',3,'12'],['Skull crushers',3,'10-12'],['Triceps kickbacks',2,'15']]},
+{t:'Back + Biceps',ex:[['Chin-ups or negatives',4,'6-10'],['Chest-supported dumbbell row',4,'10'],['Dumbbell pullover',3,'12'],['Concentration curls',3,'10 each side'],['Reverse-grip curls',2,'12-15']]},
+{t:'Shoulders + Core',ex:[['Seated dumbbell press',4,'8-10'],['Lean-away lateral raises',3,'12 each side'],['Upright rows',3,'12'],['Rear delt raises',3,'15'],['Side plank',3,'30 sec each side']]},
+{t:'Push',ex:[['Dumbbell bench press',4,'6-8'],['Single-arm overhead press',3,'10 each side'],['Diamond push-ups',3,'fail'],['Squeeze press',3,'12'],['Bench dips',2,'15']]},
+{t:'Pull',ex:[['Bent-over row',4,'8-10'],['Renegade rows',3,'8 each side'],['Chest-supported rear delt raises',3,'15'],['Zottman curls',3,'10-12'],['Dead hang',2,'30 sec']]}],[
+{t:'Chest + Triceps',ex:[['Neutral-grip dumbbell press',4,'8-10'],['Deficit push-ups',3,'10'],['Svend press',3,'12'],['Close-grip dumbbell press',3,'10'],['Single-arm overhead extension',2,'12 each side']]},
+{t:'Back + Biceps',ex:[['Pull-up negatives',3,'5'],['Two-arm dumbbell row',4,'10'],['Dumbbell pullover',3,'12'],['Spider curls',3,'10-12'],['Cross-body hammer curls',2,'12 each side']]},
+{t:'Shoulders + Core',ex:[['Standing dumbbell press',4,'8-10'],['Seated lateral raises',3,'12-15'],['Y-raises',3,'12'],["Farmer's carry",3,'40 sec'],['Dead bugs',3,'10 each side']]},
+{t:'Push',ex:[['Single-arm dumbbell bench press',4,'8 each side'],['Pike push-ups',3,'8-10'],['Incline squeeze press',3,'12'],['Tate press',3,'12'],['Tempo push-ups',2,'fail']]},
+{t:'Pull',ex:[['Paused one-arm row',4,'8 each side'],['Chin-ups or negatives',3,'max'],['Face pulls',3,'15'],['Prone Y-T-W raises',3,'8 each'],['Drag curls',3,'10-12']]}]];
+const TIP={
+'Dumbbell bench press':'Feet flat, elbows about 45° from your body. Lower to chest level, then press up.',
+'Incline dumbbell press':'Like the bench press, with the bench at 30–45°.',
+'Dumbbell flyes':'Arms slightly bent, lower out wide until you feel a chest stretch, then squeeze back up.',
+'Overhead triceps extension':'One dumbbell overhead in both hands, lower behind your head, then extend.',
+'Push-ups':'Hands under shoulders, body straight. Chest to the floor, then push up.',
+'Pull-ups or lat pulldown':'Pull-up: chin over the bar, lower slowly. Pulldown: bar to upper chest, lead with elbows.',
+'One-arm dumbbell row':'Hand and knee on the bench, pull the dumbbell to your hip, lower slowly.',
+'Reverse flyes':'Hinge forward, raise dumbbells out to the sides with slightly bent arms.',
+'Dumbbell curls':'Elbows pinned to your sides, curl up and lower slowly.',
+'Hammer curls':'Same as curls, palms facing each other.',
+'Overhead dumbbell press':'Shoulder height to overhead, ribs down, no arching.',
+'Lateral raises':'Out to the sides to shoulder height, slight elbow bend.',
+'Front raises':'Straight in front to shoulder height.',
+'Shrugs':'Weights at your sides, shoulders straight up to your ears. Pause, lower.',
+'Plank':'Forearms down, straight line head to heels, abs and glutes tight.',
+'Arnold press':'Start palms facing you at chest height, rotate palms out as you press.',
+'Dips or bench dips':'Lower until elbows reach about 90°, press back up. Keep your back close to the bench.',
+'Cable or band chest fly':'Arms slightly bent, bring hands together in front of your chest like a hug.',
+'Close-grip push-ups':'Push-up with hands closer together.',
+'Dumbbell floor press':'Lie on the floor, upper arms touch down each rep, then press. Easy on the shoulders.',
+'Decline push-ups':'Feet up on the bench, hands on the floor, body straight. Hits upper chest.',
+'Incline dumbbell flyes':'Flyes on a 30° incline, slight bend in the elbows, stretch then squeeze.',
+'Skull crushers':'Lying on the bench, lower dumbbells beside your head by bending only the elbows, then extend.',
+'Triceps kickbacks':'Hinge forward, upper arm by your side, straighten the elbow back and squeeze.',
+'Chin-ups or band-assisted pull-ups':'Palms facing you; loop a band on the bar under your knee or foot for help if needed.',
+'Chest-supported dumbbell row':'Lie face down on an incline bench, row both dumbbells up, no swinging.',
+'Dumbbell pullover':'Lie across the bench, one dumbbell over your chest, lower it back behind your head with soft elbows, pull back.',
+'Concentration curls':'Seated, elbow braced on the inside of your thigh, curl slowly.',
+'Reverse-grip curls':'Curl with palms facing down. Works forearms and the brachialis.',
+'Seated dumbbell press':'Back against an upright bench, press from shoulders to overhead.',
+'Lean-away lateral raises':'Hold a post or rack with one hand, lean away and raise the other arm to the side.',
+'Upright rows':'Pull dumbbells up close to your body to lower-chest height, elbows leading. Stop if shoulders pinch.',
+'Rear delt raises':'Hinge forward, arms hanging, raise out to the sides leading with the back of the hand.',
+'Side plank':'On one forearm, body in a straight line, hips high.',
+'Single-arm overhead press':'Press one dumbbell overhead, keep your ribs down and don’t lean.',
+'Diamond push-ups':'Hands together under your chest, thumbs and fingers forming a diamond.',
+'Squeeze press':'Press two dumbbells pressed together the whole rep.',
+'Bench dips':'Hands on the bench behind you, lower until elbows reach about 90°, press back up.',
+'Renegade rows':'Push-up position on dumbbells, row one side at a time without twisting your hips.',
+'Band pull-aparts':'Arms straight in front, pull the band apart to your chest, squeeze shoulder blades.',
+'Zottman curls':'Curl up palms up, rotate to palms down at the top, lower slowly.',
+'Dead hang':'Hang from the bar with straight arms, shoulders slightly engaged.',
+'Neutral-grip dumbbell press':'Bench press with palms facing each other.',
+'Deficit push-ups':'Hands on two dumbbells or plates so your chest goes lower than your hands.',
+'Svend press':'Squeeze a dumbbell or plate between your palms at chest height and press straight out.',
+'Close-grip dumbbell press':'Dumbbells touching, elbows tucked; mainly triceps.',
+'Single-arm overhead extension':'One dumbbell overhead, lower behind your head, extend.',
+'Pull-up negatives':'Jump or step to the top, then lower for 3–5 seconds.',
+'Two-arm dumbbell row':'Hinge with a flat back, row both dumbbells to your lower ribs.',
+'Single-arm band pulldown':'Band anchored high, pull your elbow down to your side.',
+'Spider curls':'Chest down on an incline bench, arms hanging straight down, curl.',
+'Cross-body hammer curls':'Hammer curl across your body toward the opposite shoulder.',
+'Standing dumbbell press':'Stand tall, glutes tight, press overhead without leaning back.',
+'Band lateral raises':'Stand on the band, raise one arm out to the side to shoulder height.',
+'Y-raises':'Hinge or lie face down on an incline bench, raise light dumbbells into a Y.',
+"Farmer's carry":'Heavy dumbbells at your sides, walk tall with shoulders back.',
+'Dead bugs':'On your back, arms up, lower opposite arm and leg slowly while your low back stays down.',
+'Single-arm dumbbell bench press':'Bench press one side at a time, brace so you don’t roll.',
+'Pike push-ups':'Hips high in an upside-down V, lower your head toward the floor, press up.',
+'Incline squeeze press':'Squeeze press on an incline bench.',
+'Tate press':'Lying down, elbows out, lower dumbbells to your chest by bending elbows inward, then extend.',
+'Tempo push-ups':'3 seconds down, 1 second pause, push up.',
+'Paused one-arm row':'One-arm row with a 1–2 second squeeze at the top.',
+'Prone Y-T-W raises':'Face down on an incline bench, light weights, raise into Y, then T, then W.',
+'Drag curls':'Curl while dragging the dumbbells up your torso, elbows going back.',
+'Chest-supported rear delt raises':'Lie face down on a bench set to about 30°, arms hanging, raise light dumbbells out to the sides and squeeze your upper back.',
+'Seated lateral raises':'Sit on the end of the bench, raise dumbbells out to the sides to shoulder height. Sitting stops you swinging.',
+'Bent-over row':'Hinge with a flat back, pull the weight to your lower ribs.',
+'Seated cable or band row':'Sit tall, pull to your belly, squeeze shoulder blades together.',
+'Face pulls':'Pull the rope or band toward your face, elbows high, squeeze rear shoulders.',
+'Incline dumbbell curls':'Sit back on an incline bench, arms hanging behind you, curl up.',
+'Chin-ups or negatives':'Palms facing you, chin over the bar. Negatives: jump up, lower for 3–5 sec.'};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pdate=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fdate=s=>pdate(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const P=(w,d)=>WEEKS[w||0][d];
+const range=t=>{const m=t.match(/(\d+)(?:-(\d+))?/);return m?{lo:+m[1],hi:+(m[2]||m[1])}:null};
+const isSec=t=>/sec/.test(t);
+const DB={db:null,open(){return new Promise(r=>{try{const q=indexedDB.open('upper-body-log',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})},
+get(k){return new Promise(r=>{if(!this.db)return r(null);try{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)}catch(e){r(null)}})},
+set(k,v){return new Promise(r=>{if(!this.db)return r(false);try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch(e){r(false)}})}};
+let DATA={log:[]},DEL=[],tab='today',progEx=null,draft=null;
+function nextPos(){const l=DATA.log[DATA.log.length-1];if(!l)return[0,0];const w=l.week||0;return l.day===4?[(w+1)%3,0]:[w,l.day+1]}
+function newDraft(week,day){return{week,day,start:Date.now(),sets:P(week,day).ex.map(([n,k])=>{const p=prev(n);return Array.from({length:k},(_,i)=>({w:p&&p.sets[i]?p.sets[i].w:'',r:'',done:false}))})}}
+const save=()=>{ls.set('ubp-draft',draft);DB.set('draft',draft)};
+function prev(name){for(let i=DATA.log.length-1;i>=0;i--){const e=DATA.log[i].ex.find(x=>x.n===name);if(e)return e}return null}
+function weekDone(){const now=new Date();const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));return new Set(DATA.log.filter(s=>pdate(s.date)>=mon).map(s=>s.day))}
+function header(){const wd=weekDone(),nd=draft.day;return `<header><div class="wrap"><h1>Upper Body Log</h1><p>${wd.size} of 5 sessions this week · ${DATA.log.length} logged in total</p><div class="plates">${WEEKS[draft.week].map((p,i)=>`<button class="plate${wd.has(i)?' done':''}${i===nd&&!wd.has(i)?' next':''}" data-day="${i}" aria-label="Day ${i+1} ${esc(p.t)}${wd.has(i)?', done this week':''}">D${i+1}</button>`).join('')}</div></div></header>
+<nav class="tabs"><div class="wrap" role="tablist">${[['today','Workout'],['history','History'],['progress','Progress']].map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div></nav>`}
+function lastText(e,sec){if(!e)return 'First time — pick a weight where the last 2 reps feel hard.';return 'Last: '+e.sets.map(s=>(s.w?s.w+'kg × ':'')+s.r+(sec?'s':'')).join(', ')}
+function workout(){const D=P(draft.week,draft.day);
+return `<div class="wrap"><div class="days" role="group" aria-label="Choose week">${[0,1,2].map(w=>`<button data-week="${w}" class="${w===draft.week?'on':''}">Week ${w+1}</button>`).join('')}</div>
+<div class="days" role="group" aria-label="Choose day" style="padding-top:2px">${WEEKS[draft.week].map((p,i)=>`<button data-pick="${i}" class="${i===draft.day?'on':''}">Day ${i+1}</button>`).join('')}</div>
+<div class="dayhd"><h2>Day ${draft.day+1}: ${esc(D.t)}</h2><span class="tgt">Week ${draft.week+1}</span></div>
+<p class="note">Warm up 3–5 min. Rest 45–60 sec between sets — tick a set to start the timer.</p>
+${D.ex.map(([n,k,t],ei)=>{const p=prev(n),sec=isSec(t),rg=range(t);const top=p&&rg&&p.sets.length>=k&&p.sets.every(s=>+s.r>=rg.hi);
+return `<section class="ex"><div class="exhd"><h3>${esc(n)}</h3><span class="tgt">${k} × ${esc(t)}</span></div>
+<p class="last">${esc(lastText(p,sec))}</p>${top?`<p class="hint">Hit the top of the range last time — add a little weight.</p>`:''}
+<div class="links"><details class="tip"><summary>How to do it</summary>${esc(TIP[n]||'')}</details><a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' proper form')}" target="_blank" rel="noopener">▶ Watch examples</a></div>
+${draft.sets[ei].map((s,si)=>`<div class="set${s.done?' done':''}"><span class="n">${si+1}</span>
+<label><input inputmode="decimal" data-e="${ei}" data-s="${si}" data-f="w" value="${esc(s.w)}" placeholder="${p&&p.sets[si]&&p.sets[si].w?esc(p.sets[si].w):'BW'}" aria-label="Set ${si+1} weight"><span>kg</span></label>
+<label><input inputmode="numeric" data-e="${ei}" data-s="${si}" data-f="r" value="${esc(s.r)}" placeholder="${rg?(sec?rg.hi:rg.lo===rg.hi?rg.lo:rg.lo+'-'+rg.hi):'max'}" aria-label="Set ${si+1} ${sec?'seconds':'reps'}"><span>${sec?'sec':'reps'}</span></label>
+<button class="chk" data-done="${ei}-${si}" aria-label="Mark set ${si+1} done" aria-pressed="${s.done}">✓</button></div>`).join('')}</section>`}).join('')}
+<button class="primary" id="finish">Finish &amp; save workout</button>
+<div class="row"><button class="ghost" id="reset">Clear this workout</button></div>
+<p class="note">Protein and sleep matter as much as the sessions. Rest days on the weekend.</p></div>`}
+const BACKUP=`<section class="hist"><h3>Backup</h3><p class="note">Workouts are stored on this phone. Copy a backup now and then (paste it into Notes) in case you delete the app or change phones.</p>
+<div class="row"><button id="copy">Copy backup</button><button id="restore">Restore from box</button></div><p><textarea id="bk" aria-label="Backup text" placeholder="Paste a backup here, then tap Restore"></textarea></p></section>`;
+function history(){if(!DATA.log.length)return `<div class="wrap"><p class="empty">No workouts saved yet. Finish one on the Workout tab and it shows up here.</p>${BACKUP}</div>`;
+return `<div class="wrap">${DATA.log.slice().reverse().map(s=>`<article class="hist"><div class="top"><h3>Wk ${(s.week||0)+1} · Day ${s.day+1}: ${esc(P(s.week,s.day).t)}</h3><span class="note">${esc(fdate(s.date))}${s.dur?' · '+esc(s.dur)+' min':''}</span></div>
+<ul>${s.ex.map(e=>`<li><b>${esc(e.n)}</b> — ${esc(e.sets.map(x=>(x.w?x.w+'kg×':'')+x.r).join(', '))}</li>`).join('')}</ul>
+<button class="del" data-del="${esc(s.id)}">Delete</button></article>`).join('')}${BACKUP}</div>`}
+function allEx(){const s=new Set();WEEKS.forEach(W=>W.forEach(p=>p.ex.forEach(e=>s.add(e[0]))));return[...s]}
+function secEx(n){for(const W of WEEKS)for(const p of W)for(const e of p.ex)if(e[0]===n)return isSec(e[2]);return false}
+function series(name){return DATA.log.filter(s=>s.ex.some(e=>e.n===name)).map(s=>{const e=s.ex.find(x=>x.n===name);const best=e.sets.reduce((m,x)=>Math.max(m,+x.w||0),0);const reps=e.sets.reduce((m,x)=>Math.max(m,+x.r||0),0);const vol=e.sets.reduce((m,x)=>m+(+x.w||0)*(+x.r||0),0);return{date:s.date,best,reps,vol,sets:e.sets}})}
+function progress(){const names=allEx();const logged=names.filter(n=>series(n).length);if(!progEx)progEx=logged[0]||names[0];
+const S=series(progEx),useW=S.some(x=>x.best>0),first=S[0],last=S[S.length-1];
+const days=DATA.log.length,weeks=new Set(DATA.log.map(s=>{const d=pdate(s.date);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()})).size;
+return `<div class="wrap"><div class="stats"><div class="stat"><div class="big">${days}</div><div>workouts</div></div><div class="stat"><div class="big">${weeks}</div><div>weeks trained</div></div><div class="stat"><div class="big">${weekDone().size}/5</div><div>this week</div></div></div>
+<label class="note" for="pex">Exercise</label><select id="pex">${names.map(n=>`<option${n===progEx?' selected':''}>${esc(n)}</option>`).join('')}</select>
+${S.length?`<h3 style="font-size:24px;margin-top:16px">${useW?`Heaviest set: ${last.best}kg`:`Best set: ${last.reps} ${secEx(progEx)?'sec':'reps'}`}${S.length>1?` <span class="note">(${useW?(last.best-first.best>=0?'+':'')+(Math.round((last.best-first.best)*10)/10)+'kg':(last.reps-first.reps>=0?'+':'')+(last.reps-first.reps)} since ${esc(fdate(first.date))})</span>`:''}</h3>
+<div class="fig"><svg id="chart" role="img" aria-label="${useW?'Heaviest weight':'Best reps'} per session"></svg></div>
+<table><thead><tr><th>Date</th><th class="r">${useW?'Top kg':'Best'}</th><th class="r">Sets</th></tr></thead><tbody>${S.slice().reverse().map(x=>`<tr><td>${esc(fdate(x.date))}</td><td class="r">${useW?x.best:x.reps}</td><td class="r">${esc(x.sets.map(y=>(y.w?y.w+'×':'')+y.r).join(' '))}</td></tr>`).join('')}</tbody></table>`
+:`<p class="empty">No sessions logged for this exercise yet.</p>`}</div>`}
+let ro=null;
+function chart(){const s=$('#chart');if(!s)return;const S=series(progEx),useW=S.some(x=>x.best>0);const v=S.map(x=>useW?x.best:x.reps);
+const W=s.clientWidth,H=s.clientHeight,L=40,R=14,T=16,B=28;if(!W)return;
+const mn=Math.min(...v),mx=Math.max(...v),lo=Math.max(0,Math.floor(mn-(mx-mn||4)*.3)),hi=Math.ceil(mx+(mx-mn||4)*.2);
+const X=i=>v.length<2?L+(W-L-R)/2:L+i*(W-L-R)/(v.length-1),Y=y=>T+(H-T-B)*(1-(y-lo)/(hi-lo||1));
+const ticks=[lo,Math.round((lo+hi)/2),hi];
+const pts=v.map((y,i)=>X(i)+','+Y(y)).join(' ');
+s.innerHTML=ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${t}</text>`).join('')
++`<polyline points="${pts}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>`
++v.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="5" fill="var(--card)" stroke="var(--red)" stroke-width="3"/>`).join('')
++(S.length?`<text x="${L}" y="${H-8}" font-size="12" fill="var(--mute)">${esc(fdate(S[0].date))}</text>`+(S.length>1&&W>360?`<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(fdate(S[S.length-1].date))}</text>`:''):'')}
+function render(){$('#root').innerHTML=header()+(tab==='today'?workout():tab==='history'?history():progress());
+if(ro){ro.disconnect();ro=null}const c=$('#chart');if(c){ro=new ResizeObserver(chart);ro.observe(c)}}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+// rest timer
+const tm=document.createElement('div');tm.className='timer';tm.innerHTML='<div class="wrap"><span class="big" id="tnum">60</span><span class="grow" id="tlbl">Rest</span><button id="tlen">60s</button><button id="tstop">Skip</button></div>';document.body.appendChild(tm);
+let len=ls.get('ubp-rest')||60,end=0,iv=null;$('#tlen').textContent=len+'s';
+function tick(){const left=Math.round((end-Date.now())/1000);$('#tnum').textContent=left>0?left:'Go';tm.classList.toggle('over',left<=0);$('#tlbl').textContent=left>0?'Rest':'Next set';if(left===0){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}if(left<-20)stop()}
+function startT(){end=Date.now()+len*1000;tm.classList.add('on');clearInterval(iv);iv=setInterval(tick,250);tick()}
+function stop(){clearInterval(iv);tm.classList.remove('on')}
+$('#tstop').onclick=stop;$('#tlen').onclick=()=>{len=len===45?60:len===60?90:45;ls.set('ubp-rest',len);$('#tlen').textContent=len+'s';if(tm.classList.contains('on'))startT()};
+async function persist(msg){ls.set('ubp-local',DATA.log);ls.set('ubp-del',DEL);
+const ok=await DB.set('log',DATA.log);await DB.set('del',DEL);ls.del('ubp-pending');
+toast(ok?msg:msg+' (storage limited — copy a backup)');render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;render();scrollTo(0,0)}
+else if(d.day!==undefined||d.pick!==undefined||d.week!==undefined){const day=d.week!==undefined?draft.day:+(d.day??d.pick),wk=d.week!==undefined?+d.week:draft.week;if(day!==draft.day||wk!==draft.week){const any=draft.sets.some(a=>a.some(s=>s.done));if(any&&!b.dataset.sure){b.dataset.sure=1;toast('Tap again to switch — this clears ticked sets');return}draft=newDraft(wk,day);save()}tab='today';render()}
+else if(d.done){const[ei,si]=d.done.split('-').map(Number);const s=draft.sets[ei][si];s.done=!s.done;if(s.done&&!s.r){const t=P(draft.week,draft.day).ex[ei][2],rg=range(t);s.r=rg?String(isSec(t)?rg.hi:rg.lo):''}save();render();if(s.done)startT()}
+else if(b.id==='finish'){const ex=P(draft.week,draft.day).ex.map(([n],ei)=>({n,sets:draft.sets[ei].filter(s=>s.done||s.r).map(s=>({w:s.w?+s.w||s.w:'',r:+s.r||s.r}))})).filter(x=>x.sets.length);
+if(!ex.length){toast('Log at least one set first');return}
+const sess={id:Date.now(),date:today(),week:draft.week,day:draft.day,dur:Math.max(1,Math.round((Date.now()-draft.start)/60000)),ex};
+ls.set('ubp-pending',{id:sess.id,draft});DATA.log.push(sess);draft=newDraft(...nextPos());save();stop();tab='history';persist('Workout saved')}
+else if(b.id==='reset'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear';return}draft=newDraft(draft.week,draft.day);save();render()}
+else if(d.del){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}DATA.log=DATA.log.filter(s=>String(s.id)!==d.del);DEL.push(d.del);persist('Deleted')}
+else if(b.id==='copy'){const t=JSON.stringify(DATA.log);try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied — paste it into Notes'),()=>{$('#bk').value=t;toast('Copy the text in the box')})}catch(e){$('#bk').value=t;toast('Copy the text in the box')}}
+else if(b.id==='restore'){let arr;try{arr=JSON.parse($('#bk').value);if(!Array.isArray(arr))throw 0}catch(e){toast('That backup text isn’t valid');return}
+let n=0;for(const s of arr)if(s&&s.id&&s.date&&Array.isArray(s.ex)&&WEEKS[s.week||0]&&WEEKS[s.week||0][s.day]&&!DATA.log.some(x=>x.id===s.id)){DATA.log.push(s);DEL=DEL.filter(x=>x!==String(s.id));n++}
+DATA.log.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);persist(n+' workout'+(n===1?'':'s')+' restored')}});
+document.addEventListener('input',e=>{const i=e.target;if(i.dataset.f){draft.sets[+i.dataset.e][+i.dataset.s][i.dataset.f]=i.value.trim();save()}});
+document.addEventListener('change',e=>{if(e.target.id==='pex'){progEx=e.target.value;render()}});
+async function boot(){await DB.open();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const seen=new Set();const all=[...(await DB.get('log')||[]),...(ls.get('ubp-local')||[])];
+DATA.log=all.filter(s=>s&&!seen.has(s.id)&&seen.add(s.id));
+DEL=[...new Set([...(await DB.get('del')||[]),...(ls.get('ubp-del')||[])])];
+DATA.log=DATA.log.filter(s=>!DEL.includes(String(s.id)));
+DATA.log.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+draft=ls.get('ubp-draft')||await DB.get('draft');
+const pend=ls.get('ubp-pending');if(pend){if(!DATA.log.some(x=>x.id===pend.id)&&!draft)draft=pend.draft;ls.del('ubp-pending')}
+if(draft&&draft.week===undefined)draft.week=0;
+if(!draft)draft=newDraft(...nextPos());
+render()}
+boot();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
